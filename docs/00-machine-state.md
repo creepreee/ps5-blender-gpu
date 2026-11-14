@@ -53,6 +53,40 @@ The module confirms this: `/sys/module/amdgpu/parameters/` contains `gpu_recover
 `gttsize`, `sched_policy` and friends but **no `bc250_*` parameters**, so this
 amdgpu build does not carry the gfx1013 flush workarounds at all.
 
+## Soft reboot (kexec) — no firmware POST, no re-exploit
+
+This install can reboot the whole OS **without rebooting the hardware**. The
+mechanism is kexec into the currently installed kernel from the PS5 loader's
+ESP, and it is what was already used here to reload a kernel:
+
+```
+sudo /usr/local/sbin/ps5-linux-warm-reboot
+```
+
+What that script actually does:
+
+1. Finds the ESP among `/efi`, `/boot/efi`, `/boot` by looking for`bzImage`,
+   `initrd.img` and `cmdline.txt` (on this box: **`/boot/efi`**).
+2. `kexec -l $ESP/bzImage --initrd=$ESP/initrd.img --append=$(cat $ESP/cmdline.txt)`
+3. `systemctl kexec -i`
+
+Consequences that matter for this project:
+
+- **Kernel command line changes need only a warm reboot.** Edit
+  `/boot/efi/cmdline.txt`, run the script, done — seconds, and the console never
+  drops out of the exploit. This makes adding `amdgpu.gpu_recovery=0` or the
+  `bc250_*` parameters a cheap experiment instead of a scary one.
+- **The initramfs that actually boots is `$ESP/initrd.img`, not
+  `/boot/initrd.img-$(uname -r)`.** On this box they differ (27 MB dated Nov 5
+  23:03 vs 19.5 MB dated 23:07, different md5). So after
+  `update-initramfs -u`, the new image must be copied to `/boot/efi/initrd.img`
+  or the warm reboot silently boots the *old* initramfs — which is exactly how a
+  firmware swap would appear to do nothing.
+- `/etc/default/kexec` points at `/vmlinuz` and `/initrd.img`, which do not
+  exist at `/`; the working path is the dedicated script, not that config.
+- `kexec-tools` is installed; `m2_exec` uses the same `kexec -l` +
+  `systemctl kexec -i` pattern for installing to M.2.
+
 ### SDMA microcode is the broken one
 
 Boot log, verbatim:

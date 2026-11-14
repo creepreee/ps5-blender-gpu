@@ -61,7 +61,15 @@ sudo cp /lib/firmware/amdgpu/cyan_skillfish2_sdma1.bin.zst /lib/firmware/amdgpu/
 sudo cp /lib/firmware/amdgpu/navi12_sdma.bin.zst  /lib/firmware/amdgpu/cyan_skillfish2_sdma.bin.zst
 sudo cp /lib/firmware/amdgpu/navi12_sdma1.bin.zst /lib/firmware/amdgpu/cyan_skillfish2_sdma1.bin.zst
 sudo update-initramfs -u    # Ubuntu, not dracut
+# CRITICAL: the booted initramfs is the one on the ESP, not /boot.
+sudo cp /boot/initrd.img-$(uname -r) /boot/efi/initrd.img
+sudo /usr/local/sbin/ps5-linux-warm-reboot   # kexec, no firmware POST
 ```
+
+Skipping the ESP copy is the classic way this silently does nothing: the warm
+reboot loads `/boot/efi/initrd.img`, which would still hold the old microcode.
+Verify after boot — the `Fence fallback timer expired on ring sdma0` lines
+should be gone from `dmesg`.
 
 Both firmware files exist in this install, and both are already `.zst`, so the
 copies are format-compatible. Redo after any `linux-firmware` upgrade.

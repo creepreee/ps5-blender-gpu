@@ -28,9 +28,15 @@ Consequences:
 - **Dot products being absent is a real performance tax** for anything that
   wants `dot4`/`dot8` (some ML paths, some BVH code). Cycles' BVH traversal does
   not require them, so this is a speed issue, not a correctness one.
-- **Ray instructions exist but no public driver enables them for this chip.**
-  Blender 4.4 removed HIP RT support for RDNA1 (no measurable win, stability
-  problems). Re-enabling it here is a *later* experiment, not a starting point.
+- **Ray instructions exist, and on this box RADV actually exposes them** —
+  `VK_KHR_ray_query`, `ray_tracing_pipeline` and `acceleration_structure` are
+  present with `rayQuery = true` and `maxRayRecursionDepth = 31`. That is a
+  correction to the usual "RADV only does RT on gfx10.3+" claim; see
+  `07-capabilities-and-limits.md`.
+  Blender 4.4 still removed HIP RT support for RDNA1 (no measurable win,
+  stability problems), and Blender's Vulkan backend does not run Cycles at all,
+  so Cycles cannot consume this RT hardware today. Re-enabling HIP RT here is a
+  *later* experiment, not a starting point.
 
 ## Which driver/API story is true
 

@@ -83,6 +83,19 @@ fine), and `hipSupportsDevice()` requiring compute capability ≥ 10.1
 - Measure with medians over ≥3 runs; the console throttles under sustained load
   (93 °C → ~1000 MHz observed in earlier work).
 
+## Operational rules for this box
+
+- **Reboot with `sudo /usr/local/sbin/ps5-linux-warm-reboot`**, not `reboot`. It
+  kexecs into the installed kernel from the ESP without a firmware POST, so the
+  exploit is never re-run and kernel args in `/boot/efi/cmdline.txt` take effect
+  in seconds.
+- After any reboot, restore the render with `~/resume.sh`. It refuses when a
+  render is already running, prints the existing frame count, and relaunches
+  detached against `anim15` at 15 samples. `use_overwrite=False` plus
+  placeholders mean it picks up where it stopped.
+- Remember the initramfs on the ESP (`/boot/efi/initrd.img`) is authoritative —
+  `update-initramfs -u` alone does not change what boots.
+
 ## Phase 6 (optional, later) — extras
 
 - HIP RT re-enable for gfx1013 (ray instructions exist; 4.4 removed RDNA1 support).
