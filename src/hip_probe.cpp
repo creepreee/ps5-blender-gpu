@@ -77,6 +77,17 @@ static int gate1_vectorAdd(void) {
   }
 
   float *da = nullptr, *db = nullptr, *dc = nullptr;
+
+  // Attribute a wedge to allocation vs copy: 4 KiB first, then the big one.
+  {
+    void *tiny = nullptr;
+    std::printf("  hipMalloc(4096) ...\n");
+    CK(hipMalloc(&tiny, 4096));
+    CK(hipFree(tiny));
+    std::printf("  tiny alloc ok\n");
+  }
+
+  std::printf("  hipMalloc(%zu) x3 ...\n", bytes);
   CK(hipMalloc(&da, bytes));
   CK(hipMalloc(&db, bytes));
   CK(hipMalloc(&dc, bytes));
@@ -180,6 +191,10 @@ static int gate2_textureObject(void) {
 }
 
 int main(int argc, char **argv) {
+  // A GPU wedge kills the process before stdio flushes; keep output unbuffered
+  // so the last printed line is the last call that actually completed.
+  std::setvbuf(stdout, nullptr, _IONBF, 0);
+
   if (const char *v = std::getenv("HSA_OVERRIDE_GFX_VERSION")) {
     std::printf("REFUSING TO RUN: HSA_OVERRIDE_GFX_VERSION=%s is set.\n", v);
     std::printf("On gfx1013 this hangs the GPU and needs a power cycle.\n");
@@ -193,6 +208,11 @@ int main(int argc, char **argv) {
 
   if (printDevice()) return 1;
   if (argc > 1 && std::strcmp(argv[1], "--device-info") == 0) return 0;
+  if (argc > 1 && std::strcmp(argv[1], "--gate1-only") == 0) return gate1_vectorAdd();
+  if (argc > 1 && std::strcmp(argv[1], "--gate2-only") == 0) return gate2_textureObject();
+
+  std::printf("HSA_ENABLE_SDMA=%s\n",
+              std::getenv("HSA_ENABLE_SDMA") ? std::getenv("HSA_ENABLE_SDMA") : "(unset)");
 
   int rc = 0;
   rc |= gate1_vectorAdd();

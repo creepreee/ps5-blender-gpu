@@ -85,6 +85,11 @@ fine), and `hipSupportsDevice()` requiring compute capability ≥ 10.1
 
 ## Operational rules for this box
 
+- **Never set `HSA_OVERRIDE_GFX_VERSION`.** It hangs this GPU.
+- **After a GPU hang, cold power cycle — do not warm reboot.** kexec does not
+  reset the GPU, so the next kernel's `amdgpu` init inherits the wedged block
+  and the box never reaches the network. Learned the hard way on 2026-11-14.
+
 - **Reboot with `sudo /usr/local/sbin/ps5-linux-warm-reboot`**, not `reboot`. It
   kexecs into the installed kernel from the ESP without a firmware POST, so the
   exploit is never re-run and kernel args in `/boot/efi/cmdline.txt` take effect
