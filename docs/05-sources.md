@@ -23,7 +23,23 @@ these sources are marked "reported" where they were not reproduced on this box.
   Reports: `rocminfo` lists gfx1013, 36 CU, 12 GiB; vector add exact; 1024³
   SGEMM max err 2.15e-6; 5.3 / 5.1 / 4.4 TFLOPS fp32/fp16/bf16 at 4096³;
   PyTorch 2.9.1 built for gfx1013.
-- Required kernel params for compute stability (BC-250 lineage):
+- Operational detail from that repo that changes our plan:
+
+- **SDMA microcode**: the `cyan_skillfish2` SDMA firmware cannot complete any
+  transfer above 16384 bytes; navi12's microcode replaces it. Confirmed here by
+  `Fence fallback timer expired on ring sdma0` in this console's boot log.
+- **comgr VGPR bug**: ROCm 7.0–7.1.1 comgr reports 256 total VGPRs for every
+  gfx10 part instead of 1024, which breaks occupancy checks
+  (`GGML_ASSERT(max_blocks_per_sm > 0)`) and is fixed in 7.2.0. A 13-byte patch
+  script exists. Cycles does not assert on occupancy, so this is probably not on
+  our path.
+- **HIP VMM** is advertised but broken on this device: first pool allocation
+  aborts with `HipVMM Failure: invalid argument`. Cycles does not use HIP VMM.
+- **GPU reset does not work**: it takes the host down. `amdgpu.gpu_recovery=0`
+  only stops the driver attempting it.
+- KFD caps a context at about 13.1 GiB on a 14 GiB board.
+
+Required kernel params for compute stability (BC-250 lineage):
   `amdgpu.gpu_recovery=0 amdgpu.bc250_flush_pasid_kiq=0
   amdgpu.bc250_flush_by_runlist=3 ttm.pages_limit=3145728`.
 - The runlist-flush device check is keyed on `0x13FE` (BC-250) upstream and must

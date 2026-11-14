@@ -49,6 +49,26 @@ Missing compared to the aggressive BC-250 recipe:
 `amdgpu.gpu_recovery=0 amdgpu.bc250_flush_pasid_kiq=0 amdgpu.bc250_flush_by_runlist=3`.
 Those matter for compute/ROCm stability, not for Vulkan.
 
+The module confirms this: `/sys/module/amdgpu/parameters/` contains `gpu_recovery`,
+`gttsize`, `sched_policy` and friends but **no `bc250_*` parameters**, so this
+amdgpu build does not carry the gfx1013 flush workarounds at all.
+
+### SDMA microcode is the broken one
+
+Boot log, verbatim:
+
+```
+amdgpu 0000:20:00.0: initializing kernel modesetting (CYAN_SKILLFISH 0x1002:0x13DB ...)
+admgpu 0000:20:00.0: detected ip block number 5 <sdma_v5_0_0> (sdma_v5_0)
+admgpu 0000:20:00.0: Fence fallback timer expired on ring sdma0
+amdgpu 0000:20:00.0: Fence fallback timer expired on ring sdma1
+```
+
+That is the documented symptom of the shipped `cyan_skillfish2` SDMA microcode:
+transfers above 16 KiB never complete. `navi12_sdma*.bin.zst` is present in the
+same firmware directory and is the community fix. Irrelevant for Vulkan, fatal
+for HIP compute. See `06-hip-path-ps5.md`.
+
 ## What is NOT available
 
 - **No ROCm**: `/opt/rocm` absent, zero `rocm`/`hip-` packages installed.
@@ -56,6 +76,11 @@ Those matter for compute/ROCm stability, not for Vulkan.
 - **No GPU telemetry**: `amdgpu_pm_info` does not exist, no `hwmon` under the
   card device, no `gpu_busy_percent`, no `pp_dpm_sclk` / `pp_od_clk_voltage`.
   So no clock control and no GPU temperature. Do not trust "GPU is idle" claims.
+  Unlike the BC-250, there is no `oberon-governor` here — GPU clocks are left to
+  firmware.
+- **CPU boost is off**: `lscpu` reports `Frequency boost: disabled`, max
+  3200 MHz. `ps5_control --boost on` raises CPU to 3.5 GHz and the GPU to
+  2.23 GHz; `ps5_control --fan on` forces the fan curve.
 - **CPU telemetry does work**: `/sys/class/hwmon/hwmon0/temp1_input` and
   `/sys/devices/platform/ps5-fan/target_temp` via the `ps5-temp` helper
   (53.2 °C idle, fan target 70 °C observed).

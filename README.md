@@ -28,6 +28,7 @@ docs/                  research notes and measurements
   03-plan.md           phased plan with go/no-go gates
   04-measurements.md   measured baselines (CPU vs EEVEE/Vulkan)
   05-sources.md        links and prior art
+  06-hip-path-ps5.md   concrete HIP install recipe for this exact box
 scripts/               helpers that run locally or on the console
   ps5.sh               ssh wrapper for ps5@ps5
   survey.sh            read-only remote inventory dump
@@ -38,6 +39,12 @@ src/
   build_hip_probe.sh   builds it on the console
 bench/results/         captured benchmark output
 ```
+
+## Next action
+
+The blocker for Cycles-on-GPU is now fully mapped: install the 7.x HIP runtime,
+swap the SDMA microcode (the *wrong* one is in this install and the boot log
+proves it), then run `src/hip_probe.cpp`. See `docs/06-hip-path-ps5.md`.
 
 ## Quick start
 
@@ -58,3 +65,7 @@ bench/results/         captured benchmark output
 - `HSA_OVERRIDE_GFX_VERSION=10.3.0` is **fatal** on this chip: it hangs the GPU
   on a one-line kernel and the reset doesn't recover. Never use it here.
 - The GPU also drives the display, so a long render competes with the desktop.
+- `Frequency boost: disabled` — CPU tops out at 3200 MHz. `ps5_control --boost on`
+  raises CPU to 3.5 GHz and the GPU to 2.23 GHz.
+- A GPU reset on this chip is expected to take the host down. Save work before
+  any compute experiment.

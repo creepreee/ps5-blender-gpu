@@ -12,9 +12,13 @@ Measure what the box does today so later numbers mean something.
 
 ## Phase 1 — HIP runtime install
 
-Install from the Ubuntu 26.04 archive, nothing exotic:
+Full recipe with verified package versions and pitfalls:
+**`06-hip-path-ps5.md`**. Short form:
 
 ```bash
+# 0. SDMA microcode first: the shipped one fails transfers >16 KiB and the
+#    boot log on this box already shows "Fence fallback timer expired on ring sdma0".
+# 1. runtime from the Ubuntu 26.04 archive
 sudo apt install hipcc rocminfo rocm-smi libamdhip64-dev
 ```
 
@@ -27,6 +31,15 @@ rocminfo | grep -A2 gfx
 - Gate: `rocminfo` shows `gfx1013`, 36 CUs (72 SIMD), and reports the agent as
   `cpu`/`gpu` correctly. If gfx1013 is absent, stop — that is a ROCm version
   problem, and the fix is a newer/patched ROCm, not Blender.
+
+## Phase 1.5 — KFD correctness (only if gate 1 returns wrong numbers)
+
+This kernel has **no `bc250_*` module parameters**, so the PASID-flush and
+runlist-flush workarounds are not present. Wrong results with no error is the
+known signature. Headers for `7.3.0-rc6` are installed, so building `amdgpu`
+from source with the two patch scripts from `bc250-rocm` is possible without a
+new kernel. `amdgpu.gpu_recovery=0` should be added to the cmdline at the same
+time: a reset on this chip takes the host down.
 
 ## Phase 2 — minimal kernel (the first real risk)
 

@@ -78,6 +78,21 @@ Keep as a long-shot research thread, not a plan.
 console's own OS. Irrelevant here: Blender is a huge desktop app, and we already
 have Linux on the box. Worth watching only for the RADV patches.
 
+## Upstream positions, re-checked 2026-11-14
+
+- Cycles HIP: "RDNA1 or newer", Linux minimum **ROCm HIP Runtime 6.3**. Our
+  hardware claims RDNA1, so we are inside the documented envelope — the gap is
+  that the runtime has no gfx1013 support, not that Blender excludes it.
+- `--cycles-device HIP+CPU` is a documented CLI flag (append `+CPU` to a GPU
+  device to render on both). This is the cheap answer to the 12 GiB memory pool:
+  let the CPU absorb the tiles that do not fit.
+- HIP RT from Blender 5.1 is on by default but supported only on RX 6000 and
+  newer. gfx1013 will not get it through any configuration change.
+- Vulkan backend docs still say, verbatim, it "doesn't (and isn't planned or
+  viable to) use Vulkan for running Cycles". Route 4 stays a research thread.
+- Blender 5.3 makes Vulkan the default backend on Linux. The console runs 4.5.9
+  LTS, so `--gpu-backend vulkan` remains required until an upgrade.
+
 ## Recommendation
 
 Run route 1 now for anything that can be EEVEE. In parallel, spend one session
