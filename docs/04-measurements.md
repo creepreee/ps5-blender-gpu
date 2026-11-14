@@ -8,13 +8,20 @@ All numbers read off the console on 2026-11-14.
 Job: 250 frames, 15 samples, adaptive sampling, `threads_mode=AUTO`,
 `-F PNG`, output `renders/anim15/`.
 
-- Per-frame wall time from file mtimes: frames 1→2 = 71 s, 2→3 = 71 s,
-  45→46 = 72 s. **Steady state ≈ 71 s/frame.**
+- Per-frame wall time from file mtimes: the first frames measured 71 s apart,
+  later ones 72–81 s (sample of 12 consecutive deltas: 72, 73, 75, 76, 74, 78,
+  74, 77, 74, 74, 80, 81). **Use ~75 s/frame**, and treat 71 s as a best case.
+- Caveat worth knowing: the job was restarted part-way (a wrapper script
+  relaunches blender if it died), so frame-count ÷ process-uptime is misleading
+  — 58 files in 50 minutes of uptime looks like 52 s/frame and is wrong. Only
+  consecutive mtime deltas are trustworthy here.
+- `use_placeholder=True` leaves zero-byte files for frames in flight; two were
+  present. Do not count file count as completed frames.
 - 16 threads saturated (`ps` showed ~1400 % CPU).
 - Memory: ~1.1–1.4 GB RSS for the renderer, ~5.2/14 GiB system.
 - CPU temp during the job: 53.2 °C, fan target 70 °C.
 
-Projected full animation: 250 × 71 s ≈ **4.9 h**.
+Projected full animation: 250 × 75 s ≈ **5.2 h**.
 
 ## GPU — EEVEE Next via RADV/Vulkan
 
