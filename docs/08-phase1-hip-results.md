@@ -93,6 +93,65 @@ still broken**, not because gfx1013 can't run kernels.
    `local_mem_size 0` is the suspicious part.
 5. Only then attempt Cycles enumeration (`--cycles-device HIP --debug-cycles`).
 
+## What the BC-250 research says about this exact failure
+
+Read after the wedge (`akandr/bc250-rocm`, ROCm 7.1.1, same gfx1013 chip). Three
+points map directly onto what happened here.
+
+1. **The reset path is fake on this chip, so disable it.** Their boot args include
+   `amdgpu.gpu_recovery=0` with the note *"stops the driver attempting a reset it
+   does not implement for this chip: MODE1 and MODE2 report success without
+   reaching the hardware"* — exactly what our log shows (`GPU reset succeeded`
+   followed by `resume of IP block <gfx_v10_0> failed -110`). Their status table
+   also states plainly: *"A GPU reset still takes the host down."* And *"a rare GPU
+   page fault can wedge the compute queue until a reboot."* So the wedge we hit is
+   a known property of gfx1013, not a mistake of ours.
+
+2. **Stock KFD is not correct on this chip.** Their setup needs three kernel
+   patches behind module parameters:
+
+   ```
+   amdgpu.bc250_cc_write_mode=3 amdgpu.bc250_flush_pasid_kiq=0 amdgpu.bc250_flush_by_runlist=3
+   amdgpu.gpu_recovery=0 ttm.pages_limit=4194304
+   ```
+
+   The reason given for `flush_pasid_kiq=0`: the stock driver sends the PASID flush
+   to the KIQ as a single packet *"which times out on this chip"*. And without the
+   runlist-rebuild flush, *"the bare probe returned wrong elements with no error on
+   all eight boots tested, from its second dispatch on"*. We have none of these
+   parameters — we verified earlier that no `bc250_*` params exist here. **This is
+   now the leading explanation for the wedge: our first HIP dispatch hits the
+   unpatched PASID flush path.**
+
+3. **ROCm advertises VMM on this device and then fails.** Their build needs
+   `-DGGML_HIP_NO_VMM=ON` because *"the runtime advertises virtual memory management
+   on this device, and the first pool allocation then aborts with `HipVMM Failure:
+   invalid argument`"*. That is an allocation-time failure, which is why the probe
+   now tests a 4 KiB `hipMalloc` before the 4 MiB ones.
+
+Two further details worth keeping: their SDMA fix is the same navi12 substitution we
+made, described as *"no transfer above 16384 bytes completes"* on the board's own
+microcode; and one community source (SkillFishOS) reports Debian's
+`firmware-amd-graphics` loading an SDMA0 build at version **0x34**, whereas we loaded
+**0x2c**. If SDMA0 keeps timing out after everything else, a newer linux-firmware is
+the next thing to try.
+
+## Consequence for the plan
+
+This moves the project's centre of gravity. Phase 1 (firmware + userspace) is not
+enough on its own: correct gfx1013 compute needs a patched `amdgpu` module, and the
+PS5 runs a custom 7.3.0-rc6 kernel, so that means porting the three bc250 patches to
+a PS5 kernel source tree — which may not exist publicly. Two cheaper experiments come
+first, because they are free:
+
+1. Add `amdgpu.gpu_recovery=0` to `/boot/efi/cmdline.txt` (warm reboot on a healthy
+   GPU). A hang would then leave the queue wedged instead of killing the host.
+2. Run the probe as `HSA_ENABLE_SDMA=0 ./hip_probe --gate1-only`, after rebuilding
+   with the unbuffered output and the 4 KiB allocation test.
+
+If gate 1 still wedges with SDMA off, the cause is upstream of the copy engine and
+points at the PASID-flush path, i.e. at the kernel patches.
+
 ## Console state at time of writing
 
 - GPU wedged, warm reboot hung, box unreachable — waiting on a cold power cycle.

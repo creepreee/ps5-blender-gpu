@@ -101,6 +101,22 @@ fine), and `hipSupportsDevice()` requiring compute capability ≥ 10.1
 - Remember the initramfs on the ESP (`/boot/efi/initrd.img`) is authoritative —
   `update-initramfs -u` alone does not change what boots.
 
+## Phase 2b is now the likely destination
+
+Phase 1 (microcode + userspace ROCm) got HSA to enumerate gfx1013, but the first
+kernel dispatch wedged the GPU. The BC-250 reference work attributes exactly that to
+an unpatched KFD: the stock driver's PASID flush is sent to the KIQ as one packet,
+which times out on this chip, and without the runlist-rebuild flush the probe returns
+wrong results from the second dispatch on. Their module parameters
+(`bc250_flush_pasid_kiq=0`, `bc250_flush_by_runlist=3`, `bc250_cc_write_mode=3`) plus
+`amdgpu.gpu_recovery=0` are not present in this kernel.
+
+So the realistic path to Cycles is a patched `amdgpu` module on a PS5 7.3.0-rc6
+tree. That is a much bigger ask than phase 1 and should be scoped before promising
+anything: it needs the PS5 kernel source, and the three patch scripts from
+`akandr/bc250-rocm` ported onto it. Details and the free experiments that come first
+are in `08-phase1-hip-results.md`.
+
 ## Phase 6 (optional, later) — extras
 
 - HIP RT re-enable for gfx1013 (ray instructions exist; 4.4 removed RDNA1 support).
