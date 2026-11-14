@@ -1,0 +1,77 @@
+# Phased plan with go/no-go gates
+
+Each phase has one gate. Do not start the next phase until the gate passes —
+the whole point is to find the dealbreaker cheaply.
+
+## Phase 0 — Baseline (done)
+
+Measure what the box does today so later numbers mean something.
+
+- Gate: reproducible CPU Cycles and EEVEE/Vulkan timings on a fixed scene.
+  → see `04-measurements.md`.
+
+## Phase 1 — HIP runtime install
+
+Install from the Ubuntu 26.04 archive, nothing exotic:
+
+```bash
+sudo apt install hipcc rocminfo rocm-smi libamdhip64-dev
+```
+
+Then verify the device is actually enumerated:
+
+```bash
+rocminfo | grep -A2 gfx
+```
+
+- Gate: `rocminfo` shows `gfx1013`, 36 CUs (72 SIMD), and reports the agent as
+  `cpu`/`gpu` correctly. If gfx1013 is absent, stop — that is a ROCm version
+  problem, and the fix is a newer/patched ROCm, not Blender.
+
+## Phase 2 — minimal kernel (the first real risk)
+
+`src/hip_probe.cpp`, built with `hipcc --offload-arch=gfx1013`.
+Checks: allocation, host↔device copy, a vector add, and `hipDeviceSynchronize`.
+
+- Gate: vector add is bit-exact and the call returns without a GPU hang.
+- **Hard rule: never set `HSA_OVERRIDE_GFX_VERSION=10.3.0`.** On this chip it
+  hangs the GPU on a one-line kernel and the reset does not bring it back —
+  recovery needs a power cycle.
+
+## Phase 3 — texture objects (the dealbreaker)
+
+Same probe, second mode: create a small 2D `hipTextureObject_t` and sample it
+from the kernel.
+
+- Gate: sampled value matches the uploaded image.
+- If this fails, Cycles-on-GPU is blocked: every image texture in Cycles goes
+  through `hipTexObjectCreate`. Fallback at that point is route 3 (CPU) or
+  route 1 (EEVEE), not heroics.
+
+## Phase 4 — point Cycles at the runtime
+
+Blender 4.5.9 is a release build; its HIP device code is compiled in, so if the
+runtime passes the version gate, Cycles will offer the device and compile
+kernels at runtime with `hipcc --offload-arch=gfx1013 --genco`.
+
+Watch for: `hipSupportsDriver()` requiring HIP ≥ 60342131 (ROCm 6.3 — 7.1.1 is
+fine), and `hipSupportsDevice()` requiring compute capability ≥ 10.1
+(gfx1013 reports 10.1, so no whitelist patch expected).
+
+- Gate: `blender -b --python-expr` enumerates the GPU under Cycles devices, and
+  a 64×64 low-sample render completes without artefacts.
+
+## Phase 5 — real scene, real tuning
+
+- Compare against the CPU baseline on the same frame/samples.
+- Tune: `ttm.pages_limit`, VRAM carveout in `vram.txt`, tile size, whether to
+  keep the GPU off display duty, `amdgpu.gpu_recovery=0` and the BC-250
+  runlist-flush flags (device ID `13DB`).
+- Measure with medians over ≥3 runs; the console throttles under sustained load
+  (93 °C → ~1000 MHz observed in earlier work).
+
+## Phase 6 (optional, later) — extras
+
+- HIP RT re-enable for gfx1013 (ray instructions exist; 4.4 removed RDNA1 support).
+- Multi-device: CPU + GPU in one Cycles render (`--cycles-device`), which hides
+  the small VRAM pool behind the CPU's ability to take overflow tiles.

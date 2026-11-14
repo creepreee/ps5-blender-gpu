@@ -1,0 +1,22 @@
+# build / run artefacts
+/tmp/
+*.o
+*.out
+*.png
+*.exr
+*.log
+hip_probe
+
+# captured benchmark output is small text and should be committed
+!bench/results/*.txt
+
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*~
+
+# local overrides
+.env
+*.local.sh

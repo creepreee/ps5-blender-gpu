@@ -1,0 +1,83 @@
+===== system
+Linux ps5 7.3.0-rc6 #1 SMP PREEMPT_DYNAMIC Tue Oct 20 11:43:04 UTC 2026 x86_64 GNU/Linux
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+VERSION_ID="26.04"
+ 17:18:52 up  2:57,  2 users,  load average: 15.45, 15.47, 15.07
+===== cpu
+CPU(s):                                  16
+Model name:                              AMD Custom Zen 2 (Oberon)
+Thread(s) per core:                      2
+Core(s) per socket:                      8
+Frequency boost:                         disabled
+CPU(s) scaling MHz:                      88%
+CPU max MHz:                             3200.0000
+===== memory
+               total        used        free      shared  buff/cache   available
+Mem:            14Gi       5.2Gi       8.0Gi       776Ki       1.1Gi       8.9Gi
+Swap:          7.0Gi          0B       7.0Gi
+/dev/sda1       917G  118G  799G  13% /
+===== gpu (pci + kfd)
+20:00.0 VGA compatible controller [0300]: Advanced Micro Devices, Inc. [AMD/ATI] Cyan Skillfish [PlayStation 5 APU] [1002:13db]
+40:00.1 Non-VGA unclassified device [0000]: Sony Corporation Salina PCIe Controller [104d:90ec] (rev 01)
+40:01.0 Non-VGA unclassified device [0000]: Sony Corporation Device [104d:90f3] (rev 01)
+40:01.1 Non-VGA unclassified device [0000]: Sony Corporation Device [104d:90f4] (rev 01)
+40:01.2 Non-VGA unclassified device [0000]: Sony Corporation Device [104d:90f5] (rev 01)
+40:01.3 Non-VGA unclassified device [0000]: Sony Corporation Device [104d:90f6] (rev 01)
+40:01.4 Non-VGA unclassified device [0000]: Sony Corporation Device [104d:90f7] (rev 01)
+40:01.5 Non-VGA unclassified device [0000]: Sony Corporation Device [104d:90f8] (rev 01)
+40:01.6 Non-VGA unclassified device [0000]: Sony Corporation Device [104d:90f9] (rev 01)
+40:01.7 Non-VGA unclassified device [0000]: Sony Corporation Device [104d:90fa] (rev 01)
+40:02.0 Non-VGA unclassified device [0000]: Sony Corporation Device [104d:90fb] (rev 01)
+40:02.1 Non-VGA unclassified device [0000]: Sony Corporation Device [104d:90fc] (rev 01)
+40:02.2 Non-VGA unclassified device [0000]: Sony Corporation Device [104d:90fd] (rev 01)
+40:02.3 Non-VGA unclassified device [0000]: Sony Corporation Device [104d:90fe] (rev 01)
+40:02.4 Non-VGA unclassified device [0000]: Sony Corporation Device [104d:90ff] (rev 01)
+40:02.5 Non-VGA unclassified device [0000]: Sony Corporation Device [104d:9100] (rev 01)
+40:02.6 Non-VGA unclassified device [0000]: Sony Corporation Device [104d:9101] (rev 01)
+40:02.7 Non-VGA unclassified device [0000]: Sony Corporation Device [104d:9102] (rev 01)
+-- /sys/class/kfd/kfd/topology/nodes/0/properties
+simd_count 0
+gfx_target_version 0
+vendor_id 0
+device_id 0
+num_sdma_engines 0
+-- /sys/class/kfd/kfd/topology/nodes/1/properties
+simd_count 72
+gfx_target_version 100103
+vendor_id 4098
+device_id 5083
+num_sdma_engines 2
+local_mem_size 0
+vram total: 536870912
+gtt  total: 12884901888
+===== kernel cmdline
+root=LABEL=ubuntu2604 rw rootwait console=ttyTitania0 console=tty0 video=DP-1:1920x1080@60 mitigations=off idle=halt preempt=full amdgpu.gttsize=12288 ttm.pages_limit=3145728 ttm.page_pool_size=3145728
+===== vulkan
+	apiVersion        = 1.4.335 (4211023)
+	deviceName        = AMD Custom Zen 2 (Oberon) (RADV GFX1013)
+	driverName                                           = radv
+	driverInfo                                           = Mesa 26.0.8-1ubuntu0.3
+	apiVersion        = 1.4.335 (4211023)
+	deviceName        = llvmpipe (LLVM 21.1.8, 256 bits)
+	driverName                                           = llvmpipe
+	driverInfo                                           = Mesa 26.0.8-1ubuntu0.3 (LLVM 21.1.8)
+===== drivers present
+/usr/bin/vulkaninfo
+/usr/bin/glxinfo
+no /opt/rocm
+===== thermals (cpu only; gpu is not exposed)
+=== PS5 Temperature Monitor ===
+CPU Temp:     54.0 C
+Fan Target:   70 C
+CPU Load:     15.45 15.47 15.07
+RAM Used:     5.3Gi / 14Gi
+GPU:          Active (RDNA 2)
+GPU Temp:     Not exposed to Linux
+Fan Speed:    Hardware-managed (ICC)
+===== blender installs
+/home/ps5/blender-4.5.9-linux-x64
+Blender 4.5.9 LTS
+	build date: 2026-04-21
+===== running renders
+ps5         5752  0.0  0.0   4512  1968 ?        S    16:36   0:00 bash -c cd /home/ps5 && OUTDIR=/home/ps5/renders/anim15 setsid nohup ./render_full.sh 15 > /home/ps5/renders/anim15_render.log 2>&1 < /dev/null & sleep 6; pgrep -x blender >/dev/null && echo CYCLES_RESTARTED || echo NOT_RUNNING; ls /home/ps5/renders/anim15/ | wc -l
+ps5         5754 1413 22.4 11310824 3320232 ?    Ssl  16:36 593:37 /home/ps5/blender-4.5.9-linux-x64/blender -b /home/ps5/cofeee_packed.blend --python-expr import bpy; s=bpy.context.scene; s.cycles.device='CPU'; s.cycles.samples=15; s.cycles.use_adaptive_sampling=True; s.render.threads_mode='AUTO'; s.render.use_overwrite=False; s.render.use_placeholder=True -o /home/ps5/renders/anim15/coffee_#### -F PNG -s 1 -e 250 -a
