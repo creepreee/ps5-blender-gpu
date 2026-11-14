@@ -65,7 +65,9 @@ proves it), then run `src/hip_probe.cpp`. See `docs/06-hip-path-ps5.md`.
 - `HSA_OVERRIDE_GFX_VERSION=10.3.0` is **fatal** on this chip: it hangs the GPU
   on a one-line kernel and the reset doesn't recover. Never use it here.
 - The GPU also drives the display, so a long render competes with the desktop.
-- `Frequency boost: disabled` — CPU tops out at 3200 MHz. `ps5_control --boost on`
-  raises CPU to 3.5 GHz and the GPU to 2.23 GHz.
+- CPU boost is two separate knobs: `ps5_control --boost on` (firmware, `/dev/mp1`)
+  and `/sys/devices/system/cpu/cpufreq/boost`. Measured: neither speeds up a
+  16-thread Cycles render — all-core clocks stay ~3.05 GHz, the 3.5 GHz step is
+  for low thread counts.
 - A GPU reset on this chip is expected to take the host down. Save work before
   any compute experiment.

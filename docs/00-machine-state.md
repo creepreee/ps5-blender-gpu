@@ -78,9 +78,19 @@ for HIP compute. See `06-hip-path-ps5.md`.
   So no clock control and no GPU temperature. Do not trust "GPU is idle" claims.
   Unlike the BC-250, there is no `oberon-governor` here — GPU clocks are left to
   firmware.
-- **CPU boost is off**: `lscpu` reports `Frequency boost: disabled`, max
-  3200 MHz. `ps5_control --boost on` raises CPU to 3.5 GHz and the GPU to
-  2.23 GHz; `ps5_control --fan on` forces the fan curve.
+- **CPU boost**: as found, `lscpu` reported `Frequency boost: disabled`, max
+  3200 MHz. `ps5_control --boost on` only sets a firmware bit through `/dev/mp1`
+  (`Set boost to 'on'`); it does **not** touch the kernel's cpufreq state. The
+  kernel half is a separate knob:
+
+  ```bash
+  echo 1 | sudo tee /sys/devices/system/cpu/cpufreq/boost   # max 3200 -> 3500 MHz
+  ```
+
+  Measured effect on a 16-thread Cycles render: **none**. Frame deltas were
+  ~75 s before and 70–76 s after; all-core clocks stay at ~3.05 GHz because the
+  3.5 GHz step is a low-thread-count ceiling. Temperature was unchanged
+  (52–54 °C). Revert with `echo 0` plus `ps5_control --boost off`.
 - **CPU telemetry does work**: `/sys/class/hwmon/hwmon0/temp1_input` and
   `/sys/devices/platform/ps5-fan/target_temp` via the `ps5-temp` helper
   (53.2 °C idle, fan target 70 °C observed).
