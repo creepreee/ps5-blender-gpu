@@ -5,9 +5,9 @@
 #   ./scripts/ps5.sh 'uname -a'       -> run one command
 #   ./scripts/ps5.sh -c 'cmd'         -> same, explicit form
 #
-# Auth: key-based login is already configured on this machine, so no password is
-# needed. Password login is ps5 / 2024 if you ever rebuild the host key store
-# (requires sshpass, which is not installed on Windows by default).
+# Auth: key-based login only. Copy your public key to the console once
+#   ssh-copy-id ps5@ps5
+# and set PS5_HOST / PS5_USER if yours differs from the defaults below.
 set -euo pipefail
 
 HOST="${PS5_HOST:-ps5}"
